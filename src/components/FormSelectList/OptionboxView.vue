@@ -8,7 +8,7 @@
         type="radio"
         :name="inputName"
         :value="emitObjects ? option : getOptionValue(option)"
-        v-bind="$attrs"
+        v-bind="nativeAttrs"
         :disabled="isReadOnly"
         :aria-label="getOptionAriaLabel(option)"
       />
@@ -20,14 +20,15 @@
 </template>
 
 <script>
-import { createUniqIdsMixin } from "vue-uniq-ids";
+import { createUniqIdsMixin } from "../../uniqIds";
+import ModelValueMixin from "../mixins/modelValue";
 import ValidationMixin from "../mixins/validation";
 import checkbox from "../mixins/checkbox";
 
 const uniqIdsMixin = createUniqIdsMixin();
 
 export default {
-  mixins: [uniqIdsMixin, ValidationMixin, checkbox],
+  mixins: [ModelValueMixin, uniqIdsMixin, ValidationMixin, checkbox],
   inheritAttrs: false,
   props: [
     "value",
@@ -42,28 +43,30 @@ export default {
     "controlClass",
     "emitObjects",
     "emitArray",
-    "allowMultiselect"
+    "allowMultiselect",
+    "toggle"
   ],
   data() {
     return {
-      selected: []
+      selected: [],
+      uid: Math.random().toString(36).slice(2)
     };
   },
   computed: {
     inputName() {
-      return `${this.name}-${this._uid}`;
+      return `${this.name}-${this.uid}`;
     }
   },
   watch: {
-    value(val) {
+    currentValue(val) {
       this.selected = val;
     },
     selected() {
-      this.$emit("input", this.selected);
+      this.emitModel(this.selected);
     }
   },
   mounted() {
-    this.selected = this.value;
+    this.selected = this.currentValue;
   }
 };
 </script>

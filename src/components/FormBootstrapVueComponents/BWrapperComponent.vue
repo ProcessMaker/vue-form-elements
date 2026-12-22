@@ -2,7 +2,7 @@
   <div>
     <b-button @click="show = show ? false : true">{{ label }}</b-button>
     <div v-if="form">
-      <component v-model:show="show" :is="bootstrapComponent" v-bind="bootstrapConfigObject">
+      <component v-model="show" :is="bootstrapComponent" v-bind="bootstrapConfigObject">
         <vue-form-renderer
           v-model="wrapperModel"
           :page="form"
@@ -15,7 +15,10 @@
 </template>
 
 <script>
+import BButton from "../bootstrap/BButton.vue";
+import BModal from "../bootstrap/BModal.vue";
 export default {
+  components: { BButton, BModal },
   props: {
     form: { type: String, default: ''}, // page #
     formConfig: { type: Array, default: () => [] }, // screen config
@@ -47,7 +50,7 @@ export default {
       },
       set(data) {
         Object.keys(data).forEach((variable) => {
-          this.validationData && this.$set(this.validationData, variable, data[variable]);
+          if (this.validationData) this.validationData[variable] = data[variable];
         });
       },
     },

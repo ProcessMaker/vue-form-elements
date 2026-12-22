@@ -1,0 +1,104 @@
+/*
+ * Rules that are not part of Bootstrap. Bootstrap 4.6.2 itself is imported
+ * as CSS only from the package entry points.
+ */
+.b-form-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  height: auto;
+  min-height: calc(1.5em + 0.75rem + 2px);
+  gap: 0.25rem;
+}
+.b-form-tag {
+  background-color: #007bff;
+  color: #fff;
+}
+.b-form-tag-remove {
+  margin-left: 0.25rem;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.b-form-tags-input {
+  flex: 1 0 4rem;
+  min-width: 4rem;
+  border: 0;
+  outline: 0;
+  padding: 0;
+}
+.multiselect {
+  position: relative;
+  box-sizing: border-box;
+}
+.multiselect__tags {
+  min-height: calc(1.5em + 0.75rem + 2px);
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #ced4da;
+  border-radius: 0.25rem;
+  background: #fff;
+}
+.multiselect__input,
+.multiselect__single {
+  border: 0;
+  margin: 0;
+  padding: 0.25rem 0;
+  min-height: 1.5rem;
+  background: transparent;
+  width: 100%;
+}
+.multiselect__tag {
+  display: inline-block;
+  margin-right: 0.25rem;
+  padding: 0.25rem 1.25rem 0.25rem 0.5rem;
+  background: #41b883;
+  color: #fff;
+  border-radius: 0.25rem;
+  position: relative;
+}
+.multiselect__tag-icon {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 1.25rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: #266d4d;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4rem;
+  text-align: center;
+}
+.multiselect__tag-icon:focus,
+.multiselect__tag-icon:hover {
+  background: rgba(0, 0, 0, 0.12);
+  color: #fff;
+}
+.multiselect__content-wrapper {
+  position: absolute;
+  z-index: 50;
+  width: 100%;
+  max-height: 240px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #ced4da;
+  border-top: 0;
+}
+.multiselect__content {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.multiselect__option {
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+.multiselect__option--selected {
+  background: #f3f3f3;
+  font-weight: 700;
+}

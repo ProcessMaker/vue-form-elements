@@ -3,13 +3,15 @@ import FormInput from '../../src/components/FormInput.vue';
 import DisplayErrors from "../../src/components/common/DisplayErrors";
 
 describe('FormInput', () => {
-  const factory = (propsData) => {
-    return shallowMount(FormInput,
-      {
-        propsData,
-        stubs: {'DisplayErrors': true},
+  const factory = (propsData = {}) => {
+    return shallowMount(FormInput, {
+      props: {
+        ...propsData
       },
-    );
+      global: {
+        stubs: { DisplayErrors: true },
+      },
+    });
   };
 
   it('renders the component', () => {
@@ -19,7 +21,7 @@ describe('FormInput', () => {
 
   it('should have an empty value on mount', () => {
     const wrapper = factory();
-    expect(wrapper.find('input').isEmpty()).toBe(true);
+    expect(wrapper.find('input').element.value).toBe('');
   });
 
   it('should emit the value when input changes', () => {
@@ -30,21 +32,21 @@ describe('FormInput', () => {
     expect(wrapper.emitted().input[0]).toEqual([value]);
   });
 
-  it('sets the value on input', () => {
+  it('sets the value on input', async () => {
     const wrapper = factory();
     const value = 'Hello World';
 
-    wrapper.setProps({ value });
+    await wrapper.setProps({ value });
     expect(wrapper.find('input').element.value).toBe(value);
   });
 
-  it('should update the value when a initial value is set and the input changes', () => {
+  it('should update the value when a initial value is set and the input changes', async () => {
     const value = 'Hello World';
     const newVal = 'Goodbye World';
     const wrapper = factory({ value });
     expect(wrapper.find('input').element.value).toBe(value);
 
-    wrapper.setProps({
+    await wrapper.setProps({
       value: newVal
     });
     expect(wrapper.find('input').element.value).toBe(newVal);
@@ -71,28 +73,28 @@ describe('FormInput', () => {
     expect(wrapper.find('input').element.name).toBe(nameText);
     expect(wrapper.find('input').element.placeholder).toBe(placeholderText);
     expect(wrapper.find('input').classes('is-invalid')).toBe(true);
-    expect(wrapper.find(DisplayErrors).exists()).toBe(true);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(true);
   });
 
-  it('displays validation error messages when the field is invalid', () => {
+  it('displays validation error messages when the field is invalid', async () => {
     const errorText = 'This field has an error';
     const wrapper = factory({
       name: 'FormInput',
       error: errorText,
     });
 
-    wrapper.setProps({value: "", validation: 'required'});
+    await wrapper.setProps({value: "", validation: 'required'});
     expect(wrapper.find('input').classes('is-invalid')).toBe(true);
     expect(wrapper.find('.is-invalid').exists()).toBe(true);
-    expect(wrapper.find(DisplayErrors).exists()).toBe(true);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(true);
 
-    wrapper.setProps({value: "", error: errorText});
+    await wrapper.setProps({value: "", error: errorText});
     expect(wrapper.find('input').classes('is-invalid')).toBe(true);
     expect(wrapper.find('.is-invalid').exists()).toBe(true);
-    expect(wrapper.find(DisplayErrors).exists()).toBe(true);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(true);
   });
 
-  it('removes the validation error messages when the field is valid.', () => {
+  it('removes the validation error messages when the field is valid.', async () => {
     const wrapper = factory({
       name: 'formInputName',
     });
@@ -100,12 +102,12 @@ describe('FormInput', () => {
     expect(wrapper.find('.invalid-feedback').exists()).toBe(false);
     expect(wrapper.find('input').classes('is-invalid')).toBe(false);
 
-    wrapper.setProps({value: '', validation: 'required'});
+    await wrapper.setProps({value: '', validation: 'required'});
     expect(wrapper.find('input').classes('is-invalid')).toBe(true);
-    expect(wrapper.find(DisplayErrors).exists()).toBe(true);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(true);
 
-    wrapper.setProps({value: 'Hello World', error: '', validation: 'required'});
+    await wrapper.setProps({value: 'Hello World', error: '', validation: 'required'});
     expect(wrapper.find('input').classes('is-invalid')).toBe(false);
-    expect(wrapper.find(DisplayErrors).exists()).toBe(false);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(false);
   });
 });

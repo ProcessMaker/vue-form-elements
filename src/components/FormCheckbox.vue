@@ -2,13 +2,13 @@
   <div class="form-group">
     <div :class="divClass">
       <input
-        v-bind="$attrs"
+        v-bind="nativeAttrs"
         v-uni-id="name"
         type="checkbox"
         :class="classList"
         :name="name"
         :checked="isChecked"
-        @change="$emit('change', $event.target.checked)"
+        @change="onChecked($event.target.checked)"
       >
       <required-asterisk :toggle-enabled="toggle"/>
       <label :class="labelClass" v-uni-for="name">{{label}}</label>
@@ -24,7 +24,8 @@
 
 <script>
 import ValidationMixin from './mixins/validation'
-import {createUniqIdsMixin} from 'vue-uniq-ids'
+import {createUniqIdsMixin} from '../uniqIds'
+import ModelValueMixin from "./mixins/modelValue";
 import DataFormatMixin from './mixins/DataFormat';
 import RequiredAsterisk from './common/RequiredAsterisk';
 
@@ -35,11 +36,7 @@ export default {
     RequiredAsterisk,
   },
   inheritAttrs: false,
-  mixins: [uniqIdsMixin, ValidationMixin, DataFormatMixin],
-  model: {
-    prop: 'checked',
-    event: 'change'
-  },
+  mixins: [ModelValueMixin, uniqIdsMixin, ValidationMixin, DataFormatMixin],
   props: [
     'error',
     'label',
@@ -58,11 +55,12 @@ export default {
     isChecked() {
       // if control's value is not set, use the initiallyChecked configuration
       let initCheck = (new Boolean(this.initiallyChecked)) == true;
-      if (typeof(this.checked) == 'undefined' || this.checked == null) {
-        this.$emit('change', initCheck);
+      const checked = this.modelValue !== undefined ? this.modelValue : this.checked;
+      if (typeof checked == 'undefined' || checked == null) {
+        this.onChecked(initCheck);
         return initCheck;
       }
-      return this.checked;
+      return checked;
     },
     divClass() {
       return !this.toggle ? 'form-check' : 'custom-control custom-switch';
@@ -80,5 +78,11 @@ export default {
       ]
     }
   },
+  methods: {
+    onChecked(value) {
+      this.$emit('change', value);
+      this.$emit('update:modelValue', value);
+    }
+  }
 }
 </script>

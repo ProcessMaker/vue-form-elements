@@ -17,6 +17,15 @@ import * as dateUtils from "../dateUtils";
 
 import BFormComponent from "./FormBootstrapVueComponents/BFormComponent.vue";
 import BWrapperComponent from "./FormBootstrapVueComponents/BWrapperComponent.vue";
+import BCollapse from "./bootstrap/BCollapse.vue";
+import BButton from "./bootstrap/BButton.vue";
+import BModal from "./bootstrap/BModal.vue";
+import BFormTags from "./bootstrap/BFormTags.vue";
+import BFormInvalidFeedback from "./bootstrap/BFormInvalidFeedback.vue";
+import Multiselect from "./Multiselect.vue";
+import vBToggle from "./bootstrap/vBToggle";
+import "bootstrap/dist/css/bootstrap.min.css";
+import "../styles/index.scss";
 
 // Export our components
 let components = {
@@ -60,19 +69,27 @@ export {
 };
 
 // Export our Vue plugin as our default
+const bootstrapComponents = {
+  "b-collapse": BCollapse,
+  "b-button": BButton,
+  "b-modal": BModal,
+  "b-form-tags": BFormTags,
+  "b-form-invalid-feedback": BFormInvalidFeedback,
+  Multiselect
+};
+
 export default {
-  install: function (Vue) {
-    // First check to see if we're already installed
-    if (Vue._processMakerVueFormElementsInstalled) {
+  install(app) {
+    if (app._processMakerVueFormElementsInstalled) {
       return;
     }
-
-    // Boolean flag to see if we're already installed
-    Vue._processMakerVueFormElementsInstalled = true;
-
-    // Register each of our components
-    for (let component in components) {
-      Vue.component(component, components[component]);
-    }
+    app._processMakerVueFormElementsInstalled = true;
+    Object.keys(components).forEach((name) => {
+      app.component(name, components[name]);
+    });
+    Object.keys(bootstrapComponents).forEach((name) => {
+      app.component(name, bootstrapComponents[name]);
+    });
+    app.directive("b-toggle", vBToggle);
   }
 };

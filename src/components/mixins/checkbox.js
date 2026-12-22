@@ -16,10 +16,20 @@ export default {
   },
   methods: {
     getOptionValue(option) {
-      return option[this.optionValue || "value"];
+      if (!option || typeof option !== "object") {
+        return option;
+      }
+      const key = this.optionValue || "value";
+      return option[key] ?? option.value;
     },
     getOptionContent(option) {
-      return option[this.optionContent || "content"];
+      // Multiselect falls back to `content` when `__content__` is missing
+      // (jsonData without transformOptions). Checkbox/radio must do the same.
+      if (!option || typeof option !== "object") {
+        return "";
+      }
+      const key = this.optionContent || "content";
+      return option[key] ?? option.content ?? option.__content__ ?? "";
     },
     getOptionAriaLabel(option) {
       let ariaLabel = "";
@@ -30,8 +40,9 @@ export default {
         if (optionExtra) {
           ariaLabel = optionExtra[this.optionAriaLabel || "ariaLabel"] ?? "";
         }
-      } else {
-        ariaLabel = option[this.optionAriaLabel || "ariaLabel"] ?? "";
+      } else if (option && typeof option === "object") {
+        const key = this.optionAriaLabel || "ariaLabel";
+        ariaLabel = option[key] ?? option.ariaLabel ?? option.__ariaLabel__ ?? "";
       }
       return !ariaLabel || ariaLabel === "" ? this.getOptionContent(option) : ariaLabel;
     },

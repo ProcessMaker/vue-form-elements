@@ -4,13 +4,13 @@
 
     <div :class="divClass" :key="option.value" v-for="option in radioOptions">
       <input
-        v-bind="$attrs"
+        v-bind="nativeAttrs"
         type="radio"
         :class="inputClass"
         :value="option.value"
         v-uni-id="`${name}-${option.value}`"
         :checked="option.value == valueOrDefault"
-        @change="$emit('input', $event.target.value)"
+        @change="emitModel($event.target.value)"
       >
       <label :class="labelClass" v-uni-for="`${name}-${option.value}`">{{option.content}}</label>
     </div>
@@ -19,7 +19,8 @@
 </template>
 
 <script>
-import {createUniqIdsMixin} from 'vue-uniq-ids'
+import {createUniqIdsMixin} from '../uniqIds'
+import ModelValueMixin from "./mixins/modelValue";
 import DataFormatMixin from './mixins/DataFormat';
 import hasDefaultOptionKey from './mixins/hasDefaultOptionKey';
 
@@ -32,7 +33,7 @@ function removeInvalidOptions(option) {
 
 export default {
   inheritAttrs: false,
-  mixins: [uniqIdsMixin, DataFormatMixin, hasDefaultOptionKey],
+  mixins: [ModelValueMixin, uniqIdsMixin, DataFormatMixin, hasDefaultOptionKey],
   props: [
     'name',
     'label',

@@ -2,9 +2,9 @@
   <div class="form-group">
     <required-asterisk /><label v-uni-for="name">{{label}}</label>
     <input
-      v-bind="$attrs"
+      v-bind="nativeAttrs"
       v-uni-id="name"
-      :value="value"
+      :value="currentValue"
       @input="handleInput"
       :name="name"
       class="form-control"
@@ -17,7 +17,8 @@
 </template>
 
 <script>
-import { createUniqIdsMixin } from 'vue-uniq-ids'
+import { createUniqIdsMixin } from '../uniqIds'
+import ModelValueMixin from "./mixins/modelValue";
 import ValidationMixin from './mixins/validation'
 import DataFormatMixin from './mixins/DataFormat';
 import DisplayErrors from './common/DisplayErrors';
@@ -31,7 +32,7 @@ export default {
     DisplayErrors,
     RequiredAsterisk,
   },
-  mixins: [uniqIdsMixin, ValidationMixin, DataFormatMixin],
+  mixins: [ModelValueMixin, uniqIdsMixin, ValidationMixin, DataFormatMixin],
   props: [
     'value',
     'label',
@@ -59,12 +60,12 @@ export default {
       if (this.validateKeyStrokes) {
         const allowedVariableRegex = new RegExp(this.validateKeyStrokes);
         if (!allowedVariableRegex.test(event.target.value)) {
-          this.$emit("input", this.value);
+          this.emitModel(this.value);
           event.target.value = this.value;
           return;
         }
       }
-      this.$emit("input", event.target.value);
+      this.emitModel(event.target.value);
     }
   }
 };

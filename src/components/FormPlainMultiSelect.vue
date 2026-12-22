@@ -4,8 +4,7 @@
     <multiselect
       v-model="selected"
       v-bind="$attrs"
-      v-on="$listeners"
-      v-uni-id="name"
+            v-uni-id="name"
       :name="name"
       :multiple="multiple"
       :options="options"
@@ -14,10 +13,10 @@
       :class="{'border border-danger':isError}"
       :placeholder="placeholder ? placeholder : $t('type here to search')"
     >
-      <template slot="noResult">
+      <template #noResult>
         {{ $t('No elements found. Consider changing the search query.') }}
       </template>
-      <template slot="noOptions">
+      <template #noOptions>
         {{ $t('No Data Available') }}
       </template>
     </multiselect>
@@ -28,8 +27,10 @@
 </template>
 
 <script>
-  import {createUniqIdsMixin} from 'vue-uniq-ids'
+  import {createUniqIdsMixin} from '../uniqIds'
+import ModelValueMixin from "./mixins/modelValue";
   import ValidationMixin from './mixins/validation'
+  import Multiselect from './Multiselect.vue';
   import DisplayErrors from './common/DisplayErrors';
   import {get} from 'lodash';
 
@@ -38,9 +39,10 @@
   export default {
     inheritAttrs: false,
     components: {
-      DisplayErrors
+      DisplayErrors,
+      Multiselect
     },
-    mixins: [uniqIdsMixin, ValidationMixin],
+    mixins: [ModelValueMixin, uniqIdsMixin, ValidationMixin],
     props: {
       value: {type: [String, Array, Object]},
       optionValue: String,
@@ -73,11 +75,14 @@
       }
     },
     watch: {
-      value: {
+      currentValue: {
         immediate: true,
         handler(value, oldValue) {
 
           if (typeof value === 'undefined' || value === null || !Array.isArray(value) || value.length <= 0) {
+              if (!value || (Array.isArray(value) && value.length === 0)) {
+                this.selected = this.multiple ? [] : null;
+              }
               return;
           }
 
@@ -103,14 +108,25 @@
             value.map(item => {
               emit.push(this.valueToUseForEmit(item));
             });
-            this.$emit('input', emit);
+            this.emitModel(emit);
             this.selected = selectedArray;
           }
           else {
-            this.$emit('input', this.valueToUseForEmit(value[0]));
+            this.emitModel(this.valueToUseForEmit(value[0]));
             this.selected = selectedArray.length > 0 ? selectedArray[0] : [];
           }
         }
+      },
+      selected(value) {
+        if (value === null || typeof value === "undefined") {
+          return;
+        }
+        if (this.multiple) {
+          const list = Array.isArray(value) ? value : [];
+          this.emitModel(list.map((item) => this.valueToUseForEmit(item)));
+          return;
+        }
+        this.emitModel(this.valueToUseForEmit(value));
       }
     },
     methods: {

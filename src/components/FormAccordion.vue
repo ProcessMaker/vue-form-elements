@@ -32,7 +32,13 @@
 </template>
 
 <script>
+import ModelValueMixin from "./mixins/modelValue";
+import BCollapse from "./bootstrap/BCollapse.vue";
+import vBToggle from "./bootstrap/vBToggle";
 export default {
+  components: { BCollapse },
+  directives: { bToggle: vBToggle },
+  mixins: [ModelValueMixin],
   props: ['transientData', 'value', 'name', 'config', 'selected'],
   data() {
     return {
@@ -43,14 +49,14 @@ export default {
     };
   },
   watch: {
-    value: {
-      handler() {
-        this.items = this.value;
+    currentValue: {
+      handler(value) {
+        this.items = Array.isArray(value) ? value : [];
       },
       immediate: true,
     },
     items() {
-      this.$emit('input', this.items);
+      this.emitModel(this.items);
     },
   },
   mounted() {
@@ -58,6 +64,11 @@ export default {
   },
   methods: {
     getAccordionIcon() {
+      if (!this.config?.icon) {
+        this.fontAwesomeIcon = false;
+        this.svgIcon = false;
+        return;
+      }
       if (this.config.icon.includes("svg")) {
         this.fontAwesomeIcon = false;
         this.svgIcon = true;

@@ -1,11 +1,20 @@
-process.env.TZ = 'America/Toronto';
+process.env.TZ = "America/Toronto";
 
 module.exports = {
-  preset: '@vue/cli-plugin-unit-jest',
+  testEnvironment: "jsdom",
+  moduleFileExtensions: ["js", "json", "vue"],
   transform: {
-    "^.+\\.js$": "<rootDir>/node_modules/babel-jest"
+    "^.+\\.vue$": "@vue/vue3-jest",
+    "^.+\\.js$": "babel-jest"
   },
   transformIgnorePatterns: [
-    "node_modules/(?!(vue-uniq-ids)/)"
-  ]
+    "node_modules/(?!(@chantouchsek/validatorjs)/)"
+  ],
+  moduleNameMapper: {
+    "\\.(css|scss|sass)$": "<rootDir>/tests/styleMock.js"
+  },
+  setupFiles: ["<rootDir>/tests/setup.js"],
+  testEnvironmentOptions: {
+    customExportConditions: ["node", "node-addons"]
+  }
 };

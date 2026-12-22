@@ -8,10 +8,10 @@
         type="checkbox"
         :name="`${name}`"
         :value="emitObjects ? option : getOptionValue(option)"
-        v-bind="$attrs"
+        v-bind="nativeAttrs"
         :disabled="isReadOnly"
         :aria-label="getOptionAriaLabel(option)"
-        @change="$emit('input', selected)"
+        @change="onCheckboxChange"
       />
       <label v-uni-for="getOptionId(option, index)" :class="labelClass">
         {{ getOptionContent(option) }}
@@ -21,13 +21,14 @@
 </template>
 
 <script>
-import { createUniqIdsMixin } from "vue-uniq-ids";
+import { createUniqIdsMixin } from "../../uniqIds";
+import ModelValueMixin from "../mixins/modelValue";
 import ValidationMixin from "../mixins/validation";
 import checkbox from "../mixins/checkbox";
 
 const uniqIdsMixin = createUniqIdsMixin();
 export default {
-  mixins: [uniqIdsMixin, ValidationMixin, checkbox],
+  mixins: [ModelValueMixin, uniqIdsMixin, ValidationMixin, checkbox],
   inheritAttrs: false,
   props: [
     "value",
@@ -41,20 +42,33 @@ export default {
     "name",
     "controlClass",
     "emitObjects",
-    "emitArray"
+    "emitArray",
+    "toggle"
   ],
   data() {
     return {
-      selected: []
+      selected: [],
+      // Ignore checkbox change events until after mount sync (legacy string values).
+      readyToEmit: false
     };
   },
   watch: {
-    value(value) {
+    currentValue(value) {
+      // Preserve non-array legacy values (e.g. string) in vdata; only mirror arrays into checkboxes.
       this.selected = value instanceof Array ? value : [];
     }
   },
   mounted() {
-    this.selected = this.value instanceof Array ? this.value : [];
+    this.selected = this.currentValue instanceof Array ? this.currentValue : [];
+    this.$nextTick(() => {
+      this.readyToEmit = true;
+    });
+  },
+  methods: {
+    onCheckboxChange() {
+      if (!this.readyToEmit) return;
+      this.emitModel(this.selected);
+    }
   }
 };
 </script>

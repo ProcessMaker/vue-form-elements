@@ -3,10 +3,10 @@
     <div :class="classList">
       <editor
         v-if="!$attrs.disabled"
-        :value="rendered"
+        :model-value="rendered"
         :init="editorSettings"
         v-bind="$attrs"
-        v-on="$listeners"
+        @update:model-value="onEditorContentChange"
       />
       <div v-else v-html="rendered"></div>
     </div>
@@ -27,7 +27,8 @@
 </template>
 
 <script>
-import { createUniqIdsMixin } from "vue-uniq-ids";
+import { createUniqIdsMixin } from "../uniqIds";
+import ModelValueMixin from "./mixins/modelValue";
 import Mustache from "mustache";
 import ValidationMixin from "./mixins/validation";
 import Editor from "./Editor";
@@ -40,7 +41,7 @@ export default {
   components: {
     Editor
   },
-  mixins: [uniqIdsMixin, ValidationMixin],
+  mixins: [ModelValueMixin, uniqIdsMixin, ValidationMixin],
   inheritAttrs: false,
   props: [
     "error",
@@ -103,7 +104,12 @@ export default {
       }
     }
   },
+  emits: ["input", "update:modelValue"],
   methods: {
+    onEditorContentChange(html) {
+      this.$emit("input", html);
+      this.$emit("update:modelValue", html);
+    },
     /**
      * Backup and overwrite the original mustache escaped property
      */

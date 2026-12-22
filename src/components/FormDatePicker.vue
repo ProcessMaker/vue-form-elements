@@ -2,19 +2,19 @@
   <div class="form-group position-relative">
     <required-asterisk /><label v-uni-for="name" class="mr-2">{{ label }}</label>
     <date-pick
-      v-model="date"
+      :value="date"
       v-bind="datePickerConfig"
       :format="format"
-      :data-test="dataTest"
       :input-attributes="inputAttributes"
       class="datePicker"
-      @input="submitDate"
+      @input="onPickerInput"
     >
       <template v-slot:default="{ open, inputValue }">
         <input
           type="text"
           v-bind="inputAttributes"
-          :value="inputValue"
+          :value="date || inputValue"
+          :data-test="dataTest"
           :class="[classList, 'form-control']"
           @focus="onOpen(open)"
           @click="onOpen(open)"
@@ -38,14 +38,14 @@
 </template>
 
 <script>
-import { createUniqIdsMixin } from "vue-uniq-ids";
+import { createUniqIdsMixin } from "../uniqIds";
+import ModelValueMixin from "./mixins/modelValue";
 import moment from "moment-timezone";
 import Mustache from "mustache";
 import DatePicker from "./DatePicker.vue";
 import ValidationMixin from "./mixins/validation";
 import DataFormatMixin from "./mixins/DataFormat";
 import { getUserDateFormat, getUserDateTimeFormat, getTimezone } from "../dateUtils";
-import "vue-date-pick/dist/vueDatePick.css";
 import RequiredAsterisk from './common/RequiredAsterisk';
 
 import Validator from "@chantouchsek/validatorjs";
@@ -84,7 +84,8 @@ export default {
     "date-pick": DatePicker,
     RequiredAsterisk,
   },
-  mixins: [uniqIdsMixin, ValidationMixin, DataFormatMixin],
+  name: "FormDatePicker",
+  mixins: [ModelValueMixin, uniqIdsMixin, ValidationMixin, DataFormatMixin],
   props: {
     name: String,
     placeholder: String,
@@ -146,12 +147,11 @@ export default {
     },
     format() {
       if (this.datepicker) {
-        let format = getUserDateTimeFormat();
-        // Check if the format already includes time patterns (hh:mm A or HH:mm)
-        const hasTimePattern = /[Hh]{1,2}:[mM]{1,2}/.test(format);
+        const format = getUserDateTimeFormat();
+        const unescaped = format.replace(/\[[^\]]*]/g, "");
+        const hasTimePattern = /[Hh]{1,2}/.test(unescaped);
         if (!hasTimePattern) {
-          // If forceDateTime is true and no time pattern exists, ensure the format includes hh:mm A
-          format = `${format.replace(/[\sHh:msaAzZ]/g, '')} hh:mm A`;
+          return `${format} hh:mm A`;
         }
         return format;
       }
@@ -180,7 +180,7 @@ export default {
             : [];
       }
     },
-    value(newValue) {
+    currentValue(newValue) {
       this.updateValue(newValue);
     }
   },
@@ -195,19 +195,22 @@ export default {
       },
       "Must be after or equal Minimum Date"
     );
-    this.updateValue(this.value);
+    this.updateValue(this.currentValue);
   },
   methods: {
     updateValue(newValue) {
       // allow to send empty value or null to Date and Datetime fields
       if (newValue === null || newValue === undefined) {
-        this.$set(this, "date", '');
+        this.date = '';
         return;
       }
 
       if (!!newValue && newValue.length > 0) {
         const date = moment.tz(newValue, checkFormats, true, getTimezone());
-        if (!date.isValid()) return "";
+        if (!date.isValid()) {
+          this.date = moment().format(this.format);
+          return;
+        }
         this.date = date.format(this.format);
       }
     },
@@ -278,12 +281,12 @@ export default {
       if (minDate.length === 0 && !!maxDate) return date > maxDate;
     },
     isDateAndValueTheSame() {
-      if (!this.date && !this.value) {
+      if (!this.date && !this.currentValue) {
         return true;
       }
 
       const currentDate = moment(this.date, this.datePickerConfig.format);
-      const currentValue = this.value ? moment(this.value) : null;
+      const currentValue = this.currentValue ? moment(this.currentValue) : null;
       const comparatorString = this.dataFormat !== "datetime" ? "day" : null;
 
       return currentDate.isSame(currentValue, comparatorString);
@@ -292,8 +295,8 @@ export default {
       if (this.onChangeDate !== "") {
         this.date = this.onChangeDate;
       }
-      if (this.value && !this.date) {
-        this.$emit("input", "");
+      if (this.currentValue && !this.date) {
+        this.emitModel("");
       }
 
       if (this.isDateAndValueTheSame()) return;
@@ -310,10 +313,14 @@ export default {
         // e.g. browser at UTC-4, newDate is 2023-03-17 12:16:00, we must convert it to 2023-03-17 12:16:00 UTC-7
         // then convert it to ISOString
         const fixedDate = moment.tz(newDate, getTimezone()); // user tz
-        this.$emit("input", fixedDate.toISOString());
+        this.emitModel(fixedDate.toISOString());
       } else {
-        this.$emit("input", newDate.toISOString());
+        this.emitModel(newDate.toISOString());
       }
+    },
+    onPickerInput(value) {
+      this.date = value;
+      this.submitDate();
     },
     onOpen(open) {
       this.onChangeDate = "";
@@ -323,7 +330,7 @@ export default {
     },
     clear() {
       this.date = "";
-      this.$emit("input", "");
+      this.emitModel("");
     },
     onChangeHandler(userText) {
       if (userText) {

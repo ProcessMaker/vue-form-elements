@@ -9,10 +9,14 @@
     </template>
 
     <script>
-    import { createUniqIdsMixin } from "vue-uniq-ids";
+    import { createUniqIdsMixin } from "../../uniqIds";
+    import ModelValueMixin from "../mixins/modelValue";
+    import BFormTags from "../bootstrap/BFormTags.vue";
+    import BFormInvalidFeedback from "../bootstrap/BFormInvalidFeedback.vue";
     const uniqIdsMixin = createUniqIdsMixin();
 
     export default {
+      components: { BFormTags, BFormInvalidFeedback },
       props: {
         bootstrapComponent: { type: String, default: 'b-form-tags' },
         bootstrapConfig: { type: String, default: '{}' },
@@ -21,7 +25,7 @@
         label: { type: String, default: '' },
         error: {},
       },
-      mixins: [uniqIdsMixin],
+      mixins: [ModelValueMixin, uniqIdsMixin],
       data() {
         return {
           errorMessage: ''
@@ -30,10 +34,10 @@
       computed: {
         model: {
           get() {
-            return this.value;
+            return this.currentValue;
           },
           set(value) {
-            this.$emit('input', value);
+            this.emitModel(value);
           },
         },
         bootstrapConfigObject() {

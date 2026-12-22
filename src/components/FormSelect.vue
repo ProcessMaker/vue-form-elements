@@ -3,12 +3,12 @@
     <label v-uni-for="name">{{label}}</label>
 
     <select
-      v-bind="$attrs"
+      v-bind="nativeAttrs"
       v-uni-id="name"
       class="form-control"
       :class="classList"
       :name='name'
-      @change="$emit('input', $event.target.value)"
+      @change="emitModel($event.target.value)"
     >
       <option :value="null">{{placeholder ? placeholder : $t('Select')}}</option>
       <option
@@ -27,7 +27,8 @@
 
 <script>
 import ValidationMixin from './mixins/validation'
-import { createUniqIdsMixin } from 'vue-uniq-ids'
+import { createUniqIdsMixin } from '../uniqIds'
+import ModelValueMixin from "./mixins/modelValue";
 import DataFormatMixin from './mixins/DataFormat';
 import hasDefaultOptionKey from './mixins/hasDefaultOptionKey';
 import DisplayErrors from './common/DisplayErrors';
@@ -44,7 +45,7 @@ export default {
   components: {
     DisplayErrors,
   },
-  mixins: [uniqIdsMixin, ValidationMixin, DataFormatMixin, hasDefaultOptionKey],
+  mixins: [ModelValueMixin, uniqIdsMixin, ValidationMixin, DataFormatMixin, hasDefaultOptionKey],
   props: [
     'label',
     'error',

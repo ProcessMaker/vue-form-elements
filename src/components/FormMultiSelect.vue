@@ -4,19 +4,20 @@
 
     <multiselect
       v-bind="$attrs"
-      v-on="$listeners"
       v-uni-id="name"
-      :value="value"
+      :model-value="currentValue"
       :name="name"
       :track-by="optionValue"
       :label="optionContent"
       :class="classList"
       :placeholder="placeholder ? placeholder : $t('type here to search')"
+      @update:model-value="emitModel"
+      @input="onCompatInput"
     >
-      <template slot="noResult">
+      <template #noResult>
         {{ $t('No elements found. Consider changing the search query.') }}
       </template>
-      <template slot="noOptions">
+      <template #noOptions>
         {{ $t('No Data Available') }}
       </template>
     </multiselect>
@@ -31,14 +32,17 @@
 </template>
 
 <script>
-  import {createUniqIdsMixin} from 'vue-uniq-ids'
+  import {createUniqIdsMixin} from '../uniqIds'
+  import Multiselect from './Multiselect.vue';
+import ModelValueMixin from "./mixins/modelValue";
   import ValidationMixin from './mixins/validation'
 
   const uniqIdsMixin = createUniqIdsMixin();
 
   export default {
+    components: { Multiselect },
     inheritAttrs: false,
-    mixins: [uniqIdsMixin, ValidationMixin],
+    mixins: [ModelValueMixin, uniqIdsMixin, ValidationMixin],
     props: [
       'value',
       'optionValue',
@@ -57,6 +61,15 @@
           [this.controlClass]: !!this.controlClass
         }
       },
+    },
+    methods: {
+      // Ignore native InputEvents; only forward component emit values.
+      onCompatInput(value) {
+        if (value && typeof value === "object" && "isTrusted" in value) {
+          return;
+        }
+        this.emitModel(value);
+      }
     }
   }
 </script>

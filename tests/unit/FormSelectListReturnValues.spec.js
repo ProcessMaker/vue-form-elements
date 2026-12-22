@@ -1,16 +1,18 @@
-import { shallowMount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import FormSelectList from '../../src/components/FormSelectList.vue';
 
 
 describe('FormSelectList', () => {
   const $t = () => {};
-  const factory = (propsData) => {
-    return shallowMount(FormSelectList, {
-      mocks: {$t},
-      propsData: {
+  const factory = async (propsData) => {
+    const wrapper = mount(FormSelectList, {
+      global: { mocks: { $t } },
+      props: {
         ...propsData
       }
     });
+    await wrapper.vm.$nextTick();
+    return wrapper;
   }
   const options =  [
     {
@@ -25,12 +27,12 @@ describe('FormSelectList', () => {
   const json = JSON.stringify(options);
 
 
-  it('returns single key ', () => {
+  it('returns single key ', async () => {
     const label = 'Form Select Label';
     const helper = 'This is some text';
     const name = 'FormSelect';
     const value = 'a';
-    const wrapper = factory({
+    const wrapper = await factory({
       label: label,
       helper: helper,
       name: name,
@@ -52,17 +54,18 @@ describe('FormSelectList', () => {
     expect(wrapper.html()).toContain(label);
     expect(wrapper.html()).toContain(helper);
 
-    wrapper.find('input').setValue(value);
-    expect(wrapper.emitted().input[0]).toEqual([value]);
+    await wrapper.find('input[type="checkbox"]').setChecked(true);
+    const emitted = wrapper.emitted().input.map((args) => args[0]);
+    expect(emitted).toContainEqual([value]);
   });
 
-  it('returns object', () => {
+  it('returns object', async () => {
     const label = 'Form Select Label';
     const helper = 'This is some text';
     const name = 'FormSelect';
-    const testOptions: [{"content":"aaa","value":"a"},{"content":"bbb","value":"b"},{"content":"ccc","value":"c"}];
+    const testOptions = [{"content":"aaa","value":"a"},{"content":"bbb","value":"b"},{"content":"ccc","value":"c"}];
 
-    const wrapper = factory({
+    const wrapper = await factory({
       label: label,
       helper: helper,
       name: name,
@@ -84,8 +87,9 @@ describe('FormSelectList', () => {
     expect(wrapper.html()).toContain(label);
     expect(wrapper.html()).toContain(helper);
 
-    wrapper.find('input').setValue(testOptions[0]);
-    expect(wrapper.emitted().input[0]).toEqual([testOptions[0]]);
+    await wrapper.find('input[type="checkbox"]').setChecked(true);
+    const emitted = wrapper.emitted().input.map((args) => args[0]);
+    expect(emitted).toContainEqual([testOptions[0]]);
   });
 
 

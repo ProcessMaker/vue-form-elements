@@ -2,8 +2,15 @@ import { shallowMount } from '@vue/test-utils'
 import FormRadioButton from '../../src/components/FormRadioButtonGroup.vue';
 
 describe('FormRadioButton', () => {
-  const factory = (propsData) => {
-    return shallowMount(FormRadioButton, { propsData });
+  const factory = (propsData = {}) => {
+    return shallowMount(FormRadioButton, {
+      props: {
+        ...propsData
+      },
+      global: {
+        mocks: { $t: (key) => key }
+      }
+    });
   };
   const options =  [
     {
@@ -17,7 +24,7 @@ describe('FormRadioButton', () => {
   ];
   const json = JSON.stringify(options);
 
-  it('renders the component', () => {
+  it('renders the component', async () => {
     const wrapper = factory({ options });
 
     expect(wrapper.html()).toContain('input');
@@ -25,7 +32,7 @@ describe('FormRadioButton', () => {
     expect(wrapper.findAll('input').length).toBe(options.length);
   });
 
-  it('renders the component as a data source', () => {
+  it('renders the component as a data source', async () => {
     const wrapper = factory({
       options: {
         dataSource: 'provideData',
@@ -38,35 +45,36 @@ describe('FormRadioButton', () => {
     expect(wrapper.findAll('input').length).toBe(options.length);
   });
 
-  it('should have an empty value on mount', () => {
+  it('should have an empty value on mount', async () => {
     const wrapper = factory({ options });
     expect(wrapper.vm.value).toBe(undefined);
   });
 
-  it('should emit a value on mount', () => {
+  it('should emit a value on mount', async () => {
     const wrapper = factory({ options });
     expect(wrapper.emitted().input).toBeTruthy();
   });
 
-  it('should emit the value when input changes', () => {
+  it('should emit the value when input changes', async () => {
     const wrapper = factory({ options });
     const radioOptions = wrapper.findAll('input');
     const value = radioOptions.at(1);
 
-    value.setChecked();
-    expect(wrapper.emitted().input[1]).toEqual([value.element.value]);
+    const selected = value.element.getAttribute("value");
+    await value.setChecked();
+    expect(wrapper.emitted().input.map((args) => args[0])).toContain(selected);
   });
 
-  it('sets the value on input', () => {
+  it('sets the value on input', async () => {
     const wrapper = factory({ options });
     const value = 'foo';
 
-    wrapper.setProps({ value });
+    await wrapper.setProps({ value });
     const radioOptions = wrapper.findAll('input');
     expect(radioOptions.at(0).element.checked).toBe(true);
   });
 
-  it('should update the value when a initial value is set and the input changes', () => {
+  it('should update the value when a initial value is set and the input changes', async () => {
     const value = 'foo';
     const newVal = 'bar';
     const wrapper = factory({
@@ -76,14 +84,14 @@ describe('FormRadioButton', () => {
     const radioOptions = wrapper.findAll('input');
     expect(radioOptions.at(0).element.checked).toBe(true);
 
-    wrapper.setProps({
+    await wrapper.setProps({
       value: newVal
     });
     expect(radioOptions.at(1).element.checked).toBe(true);
     expect(radioOptions.at(0).element.checked).toBe(false);
   });
 
-  it('renders all configured properties', () => {
+  it('renders all configured properties', async () => {
     const label = "Form Radio Label";
     const helper = "This is some text";
     const name = "FormRadioButton";
@@ -99,14 +107,14 @@ describe('FormRadioButton', () => {
 
     expect(wrapper.html()).toContain(label);
     expect(wrapper.html()).toContain(helper);
-    expect(wrapper.find('input').attributes().disabled).toBe('disabled');
+    expect(wrapper.find('input').element.disabled).toBe(true);
     expect(wrapper.find('input').classes('custom-control-input')).toBe(true);
 
     const radioInputs = wrapper.findAll('input');
     expect(radioInputs.at(0).element.checked).toBe(true);
   });
 
-  it('renders all configured properties for a data source', () => {
+  it('renders all configured properties for a data source', async () => {
     const dataSource = 'provideData';
     const defaultOptionKey = 'bar';
     const name = "FormRadioButton";
@@ -115,7 +123,7 @@ describe('FormRadioButton', () => {
       options: []
     });
 
-    wrapper.setProps({
+    await wrapper.setProps({
       options: {
         dataSource: dataSource,
         defaultOptionKey: defaultOptionKey,
@@ -130,7 +138,7 @@ describe('FormRadioButton', () => {
     expect(wrapper.props().options.jsonData).toBe(json);
   });
 
-  it('displays validation error messages when the field is invalid', () => {
+  it('displays validation error messages when the field is invalid', async () => {
     const errorText = 'This field has an error';
     const wrapper = factory({
       name: 'FormRadioButton',
@@ -141,7 +149,7 @@ describe('FormRadioButton', () => {
     expect(wrapper.find('input').classes('is-invalid')).toBe(true);
   });
 
-  it('removes the validation error messages when the field is valid.', () => {
+  it('removes the validation error messages when the field is valid.', async () => {
     const errorText = 'This field has an error';
     const value = 'bar';
     const wrapper = factory({
@@ -149,10 +157,10 @@ describe('FormRadioButton', () => {
       options: options
     });
 
-    wrapper.setProps({ value , error: errorText});
+    await wrapper.setProps({ value , error: errorText});
     expect(wrapper.find('input').classes('is-invalid')).toBe(true);
 
-    wrapper.setProps({ value , error: ''});
+    await wrapper.setProps({ value , error: ''});
     expect(wrapper.find('input').classes('is-invalid')).toBe(false);
   });
 });

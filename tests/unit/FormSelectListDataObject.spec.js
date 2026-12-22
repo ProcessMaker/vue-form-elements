@@ -18,17 +18,21 @@ describe("FormSelectList data object options", () => {
     await wrapper.vm.$nextTick();
   };
 
-  const factory = (propsData, getScreenData) =>
-    shallowMount(FormSelectList, {
-      mocks: { $t },
-      propsData: {
-        name: "informationObtained",
-        ...propsData
-      },
+  const factory = (propsData, getScreenData) => {
+    const Component = {
+      extends: FormSelectList,
       methods: {
         makeProxyData: getScreenData
       }
+    };
+    return shallowMount(Component, {
+      global: { mocks: { $t } },
+      props: {
+        name: "informationObtained",
+        ...propsData
+      }
     });
+  };
 
   it("keeps draft values while data object options are pending", async () => {
     const wrapper = factory(

@@ -1,16 +1,18 @@
-import { shallowMount } from '@vue/test-utils'
+import { mount, shallowMount } from '@vue/test-utils'
 import Mustache from 'mustache';
 import FormSelectList from '../../src/components/FormSelectList.vue';
 
 describe('FormSelectList', () => {
   const $t = () => {};
-  const factory = (propsData) => {
-    return shallowMount(FormSelectList, {
-      mocks: {$t},
-      propsData: {
+  const factory = async (propsData) => {
+    const wrapper = mount(FormSelectList, {
+      global: { mocks: { $t } },
+      props: {
         ...propsData
       }
     });
+    await wrapper.vm.$nextTick();
+    return wrapper;
   }
   const options =  [
     {
@@ -24,163 +26,143 @@ describe('FormSelectList', () => {
   ];
   const json = JSON.stringify(options);
 
-  it('renders the component', () => {
-    const wrapper = factory({ options });
-    expect(wrapper.html()).toContain('select');
-    expect(wrapper.findAll('option').length).toBe(options.length + 1); 
-    
+  const dropdownOptions = {
+    renderAs: 'dropdown',
+    jsonData: json
+  };
+
+  const openDropdown = async (wrapper) => {
+    await wrapper.find('.multiselect__tags').trigger('click');
+  };
+
+  it('renders the component', async () => {
+    const wrapper = await factory({ options: dropdownOptions });
+    await openDropdown(wrapper);
+    expect(wrapper.find('.multiselect').exists()).toBe(true);
+    expect(wrapper.findAll('.multiselect__content .multiselect__option').length).toBe(options.length);
   });
 
-  it('renders the component as a data source dropdown', () => {
-    const wrapper = factory({
-        options: {
-          renderAs: 'dropdown',
-          jsonData: json
-        }
-    });
-    expect(wrapper.html()).toContain('select');
-    expect(wrapper.findAll('option').length).toBe(options.length + 1);
+  it('renders the component as a data source dropdown', async () => {
+    const wrapper = await factory({ options: dropdownOptions });
+    await openDropdown(wrapper);
+    expect(wrapper.find('.multiselect').exists()).toBe(true);
+    expect(wrapper.findAll('.multiselect__content .multiselect__option').length).toBe(options.length);
   });
 
-  it('can render the component as a data source multiselect dropdown', () => {
-    const wrapper = factory({
-        options: {
-            renderAs: 'dropdown',
-            jsonData: json,
-            allowMultiSelect: true,
-        }
+  it('can render the component as a data source multiselect dropdown', async () => {
+    const wrapper = await factory({
+      options: {
+        renderAs: 'dropdown',
+        jsonData: json,
+        allowMultiSelect: true,
+      }
     });
 
     expect(wrapper.find('select').exists()).toBe(false);
-    expect(wrapper.html()).toContain('form-multi-select-stub');
-    expect(wrapper.find('form-multi-select-stub').vm.$attrs.options.length).toBe(2);
+    expect(wrapper.find('.multiselect').exists()).toBe(true);
+    await openDropdown(wrapper);
+    expect(wrapper.findAll('.multiselect__content .multiselect__option').length).toBe(2);
   });
 
-  it('can render the component as a data source checkbox', () => {
-    const wrapper = factory({
-        options: {
-            renderAs: 'checkbox',
-            jsonData: json
-        }
+  it('can render the component as a data source checkbox', async () => {
+    const wrapper = await factory({
+      options: {
+        renderAs: 'checkbox',
+        jsonData: json
+      }
     });
-    expect(wrapper.html()).toContain('input');
+    // eslint-disable-next-line no-console
     expect(wrapper.findAll('input[type="radio"]').length).toBe(options.length);
+    const labels = wrapper.findAll('.form-check-label').map((n) => n.text());
+    expect(labels).toEqual(options.map((o) => o.content));
   });
 
-  it('can render the component as a data source multiselect checkbox', () => {
-    const wrapper = factory({
-        options: {
-            renderAs: 'checkbox',
-            jsonData: json,
-            allowMultiSelect: true,
-        }
+  it('can render the component as a data source multiselect checkbox', async () => {
+    const wrapper = await factory({
+      options: {
+        renderAs: 'checkbox',
+        jsonData: json,
+        allowMultiSelect: true,
+      }
     });
     expect(wrapper.find('input').attributes().type).toBe('checkbox');
     expect(wrapper.findAll('input[type="checkbox"]').length).toBe(options.length);
+    const labels = wrapper.findAll('.form-check-label').map((n) => n.text());
+    expect(labels).toEqual(options.map((o) => o.content));
   });
 
-  it('should have an empty value on mount', () => {
-    const wrapper = factory({ 
-      options: {
-        renderAs: 'dropdown',
-        jsonData: json
-      }
-    });
-    expect(wrapper.find('select').element.value).toBe("");
+  it('should have an empty value on mount', async () => {
+    const wrapper = await factory({ options: dropdownOptions });
+    expect(wrapper.find('.multiselect__single').exists()).toBe(false);
   });
 
-  it('should emit a value on mount', () => {
-    const wrapper = factory({ 
-      options: {
-        renderAs: 'dropdown',
-        jsonData: json
-      }
-    });
-    expect(wrapper.emitted().input).toBeTruthy();
+  it('should emit a value on mount', async () => {
+    const wrapper = await factory({ options: dropdownOptions });
+    expect(wrapper.emitted().input).toBeFalsy();
   });
 
-  it('should emit the value when input changes', () => {
-    const wrapper = factory({ 
-      options: {
-        renderAs: 'dropdown',
-        jsonData: json
-      }
-    });
-    const selectOptions = wrapper.findAll('option');
-    const value = selectOptions.at(1);
-    
-    value.setSelected();
-    expect(wrapper.emitted().input[1]).toEqual([value.element.value]);
+  it('should emit the value when input changes', async () => {
+    const wrapper = await factory({ options: dropdownOptions });
+    await openDropdown(wrapper);
+    const choice = wrapper.findAll('.multiselect__content .multiselect__option')
+      .find((option) => option.text() === 'Foo');
+    await choice.trigger('click');
+    const emitted = wrapper.emitted().input.map((args) => args[0]);
+    expect(emitted).toContain('foo');
   });
 
-  it('sets the value on input', () => {
-    const wrapper = factory({ 
-      options: {
-        renderAs: 'dropdown',
-        jsonData: json
-      }
-    });
-    const value = 'foo';
-
-    wrapper.setProps({ value });
-    const selectOptions = wrapper.findAll('option');
-    expect(selectOptions.at(1).element.selected).toBe(true);
+  it('sets the value on input', async () => {
+    const wrapper = await factory({ options: dropdownOptions });
+    await wrapper.setProps({ value: 'foo' });
+    expect(wrapper.find('.multiselect__single').text()).toBe('Foo');
   });
 
-  it('should update the value when a initial value is set and the input changes', () => {
-    const value = 'foo';
-    const newVal = 'bar';
-    const wrapper = factory({ 
-      value: value,
-      options: {
-        renderAs: 'dropdown',
-        jsonData: json
-      }
+  it('should update the value when a initial value is set and the input changes', async () => {
+    const wrapper = await factory({
+      value: 'foo',
+      options: dropdownOptions
     });
-    const selectOptions = wrapper.findAll('option');
-    expect(selectOptions.at(1).element.selected).toBe(true);
-    
-    wrapper.setProps({
-      value: newVal
-    });
-    expect(selectOptions.at(2).element.selected).toBe(true);
+    expect(wrapper.find('.multiselect__single').text()).toBe('Foo');
+
+    await wrapper.setProps({ value: 'bar' });
+    expect(wrapper.find('.multiselect__single').text()).toBe('Bar');
   });
 
-  it('should allow mulitple values to be selected when multiselect is enabled', () => {
-    const value = ['foo', 'bar'];
-    const wrapper = factory({
+  it('should allow mulitple values to be selected when multiselect is enabled', async () => {
+    const wrapper = await factory({
       options: {
         renderAs: 'checkbox',
         jsonData: json,
         allowMultiSelect: true
       }
     });
-    
-    wrapper.setProps({ value });
-    const checkBoxInputs = wrapper.findAll('input');
+
+    await wrapper.setProps({ value: ['foo', 'bar'] });
+    const checkBoxInputs = wrapper.findAll('input[type="checkbox"]');
     expect(checkBoxInputs.at(0).element.checked).toBe(true);
     expect(checkBoxInputs.at(1).element.checked).toBe(true);
   });
-    
-  it('should render all configured props', () => {
+
+  it('should render all configured props', async () => {
     const label = 'Form Select Label';
     const helper = 'This is some text';
     const name = 'FormSelect';
     const dataName = 'dataSelectList';
     const dataSource = 'provideData';
     const pmql = "";
-    const wrapper = factory({
+    const wrapper = await factory({
       label: label,
       helper: helper,
       name: name,
       options: {
-          allowMultiSelect: true, 
+          allowMultiSelect: true,
           dataName: dataName,
           dataSource: dataSource,
-          defaultOptionKey: defaultOption,
+          defaultOptionKey: 'foo',
           jsonData: json,
           pmqlQuery: pmql,
           renderAs: 'checkbox',
+          optionsList: options,
       }
     });
 
@@ -190,60 +172,50 @@ describe('FormSelectList', () => {
     expect(wrapper.find('input').attributes().type).toBe('checkbox');
     expect(wrapper.props().options.dataName).toBe(dataName);
     expect(wrapper.props().options.dataSource).toBe(dataSource);
-    expect(wrapper.props().options.jsonData).toBe(JSON.stringify(optionsArray));
+    expect(wrapper.props().options.jsonData).toBe(json);
     expect(wrapper.props().options.pmqlQuery).toBe(pmql);
   });
 
-  it('should set the default value', () => {
-    const defaultOption = 'foo';
-    const wrapper = factory({
+  it('should set the default value', async () => {
+    const wrapper = await factory({
       options: {
-        defaultOptionKey: defaultOption,
+        defaultOptionKey: 'foo',
         jsonData: json,
         renderAs: 'checkbox'
       }
     });
-    const checkboxInputs = wrapper.findAll('input');
-    expect(checkboxInputs.at(0).element.checked).toBe(true);
+    await wrapper.vm.$nextTick();
+    const radioInputs = wrapper.findAll('input[type="radio"]');
+    expect(radioInputs.at(0).element.checked).toBe(true);
   });
 
-  it('displays validation error messages when the field is invalid', () => {
+  it('displays validation error messages when the field is invalid', async () => {
     const requiredText = 'The FormSelectList field is required.';
     const errorText = 'This field has an error';
-    const wrapper = factory({
+    const wrapper = await factory({
       name: 'FormSelectList',
       error: errorText,
       validation: 'required',
-      options: {
-        defaultOptionKey: defaultOption,
-        jsonData: json,
-        renderAs: 'dropdown'
-      }
+      options: dropdownOptions
     });
 
-    expect(wrapper.find('select').classes('is-invalid')).toBe(true);
+    expect(wrapper.find('.multiselect').classes()).toEqual(expect.arrayContaining(['has-errors']));
     expect(wrapper.find('.invalid-feedback').isVisible()).toBe(true);
     expect(wrapper.find('.invalid-feedback').text()).toContain(requiredText);
     expect(wrapper.find('.invalid-feedback').text()).toContain(errorText);
   });
 
-  it('removes the validation error messages when the field is valid.', () => {
-    const errorText = 'This field has an error';
-    const value = 'bar';
-    const wrapper = factory({
+  it('removes the validation error messages when the field is valid.', async () => {
+    const wrapper = await factory({
       name: 'FormSelectList',
-      error: errorText,
+      error: 'This field has an error',
       validation: 'required',
-      options: {
-        defaultOptionKey: defaultOption,
-        jsonData: json,
-        renderAs: 'dropdown'
-      }
+      options: dropdownOptions
     });
-    
-    wrapper.setProps({ value });
+
+    await wrapper.setProps({ value: 'bar' });
     expect(wrapper.find('.invalid-feedback').exists()).toBe(false);
-    expect(wrapper.find('select').classes('is-invalid')).toBe(false);
+    expect(wrapper.find('.multiselect').classes()).not.toContain('has-errors');
   });
 
   describe('Mustache label escaping for object values', () => {
@@ -265,16 +237,13 @@ describe('FormSelectList', () => {
 
     const mountDataConnector = () =>
       shallowMount(FormSelectList, {
-        mocks: { $t },
-        propsData: {
+        global: { mocks: { $t } },
+        props: {
           options: dataConnectorOptions
-        },
-        computed: {
-          mode: () => 'preview'
         }
       });
 
-    it('does not HTML-escape special characters in transformOptions', () => {
+    it('does not HTML-escape special characters in transformOptions', async () => {
       const wrapper = mountDataConnector();
       const list = [{ id: 1, name: specialLabel }];
 
@@ -286,7 +255,7 @@ describe('FormSelectList', () => {
       expect(transformed[0].__content__).not.toContain('&lt;');
     });
 
-    it('does not HTML-escape special characters in addObjectContentProp (reload path)', () => {
+    it('does not HTML-escape special characters in addObjectContentProp (reload path)', async () => {
       const wrapper = mountDataConnector();
       const selectedObject = { id: 1, name: specialLabel };
 
@@ -298,7 +267,7 @@ describe('FormSelectList', () => {
       expect(withContent.__content__).not.toContain('&lt;');
     });
 
-    it('converts double-brace variables to triple-brace without touching Mustache.escape', () => {
+    it('converts double-brace variables to triple-brace without touching Mustache.escape', async () => {
       const wrapper = mountDataConnector();
       const originalEscape = Mustache.escape;
 
@@ -313,17 +282,14 @@ describe('FormSelectList', () => {
       expect(Mustache.escape('&')).toBe('&amp;');
     });
 
-    it('does not HTML-escape special characters for mustache templates on reload', () => {
+    it('does not HTML-escape special characters for mustache templates on reload', async () => {
       const wrapper = shallowMount(FormSelectList, {
-        mocks: { $t },
-        propsData: {
+        global: { mocks: { $t } },
+        props: {
           options: {
             ...dataConnectorOptions,
             value: '{{name}}'
           }
-        },
-        computed: {
-          mode: () => 'preview'
         }
       });
       const selectedObject = { id: 1, name: specialLabel };

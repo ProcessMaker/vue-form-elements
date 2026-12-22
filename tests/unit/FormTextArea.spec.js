@@ -3,12 +3,14 @@ import FormTextArea from '../../src/components/FormTextArea.vue';
 import DisplayErrors from '../../src/components/common/DisplayErrors.vue';
 
 describe('FormTextArea', () => {
-  const factory = (propsData) => {
+  const factory = (propsData = {}) => {
     return shallowMount(FormTextArea, {
-      propsData: {
+      props: {
         ...propsData
       },
-      stubs: {'Editor': true, 'DisplayErrors': true},
+      global: {
+        stubs: { Editor: true, DisplayErrors: true },
+      },
     });
   };
 
@@ -30,7 +32,7 @@ describe('FormTextArea', () => {
     expect(wrapper.html()).toContain('textarea');
     expect(wrapper.emitted()).toMatchObject({});
     expect(wrapper.props().value).toBeUndefined();
-    expect(wrapper.find('textarea').isEmpty()).toBe(true);
+    expect(wrapper.find('textarea').element.value).toBe('');
   });
 
   it('should emit a value on mount', () => {
@@ -46,15 +48,15 @@ describe('FormTextArea', () => {
     expect(wrapper.emitted().input[0]).toEqual([value]);
   });
 
-  it('sets the value on input', () => {
+  it('sets the value on input', async () => {
     const wrapper = factory();
     const value = 'Hello World';
 
-    wrapper.setProps({value: value});
+    await wrapper.setProps({value: value});
     expect(wrapper.find('textarea').element.value).toBe(value);
   });
 
-  it('should update the value when a initial value is set and the input changes', () => {
+  it('should update the value when a initial value is set and the input changes', async () => {
     const value = 'Hello World';
     const newVal = 'Goodbye World';
     const wrapper = factory({
@@ -62,13 +64,13 @@ describe('FormTextArea', () => {
     });
     expect(wrapper.find('textarea').element.value).toBe(value);
 
-    wrapper.setProps({
+    await wrapper.setProps({
       value: newVal
     });
     expect(wrapper.find('textarea').element.value).toBe(newVal);
   });
 
-  it('renders all configured properties', () => {
+  it('renders all configured properties', async () => {
     const labelText = 'Form Textarea Label';
     const helperText = 'This is some text';
     const nameText = 'FormTextAreaField';
@@ -88,46 +90,46 @@ describe('FormTextArea', () => {
     expect(wrapper.find('textarea').element.name).toBe(nameText);
     expect(wrapper.find('textarea').element.placeholder).toBe(placeholderText);
 
-    expect(wrapper.find(DisplayErrors).exists()).toBe(true);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(true);
     expect(wrapper.find('textarea').classes('is-invalid')).toBe(true);
 
-    wrapper.setProps({value: null, error: "", validation: 'required'});
+    await wrapper.setProps({value: null, error: "", validation: 'required'});
     expect(wrapper.html()).toContain(helperText);
     expect(wrapper.find('textarea').element.name).toBe(nameText);
     expect(wrapper.find('textarea').element.placeholder).toBe(placeholderText);
 
-    expect(wrapper.find(DisplayErrors).exists()).toBe(true);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(true);
     expect(wrapper.find('textarea').classes('is-invalid')).toBe(true);
   });
 
-  it('displays validation error messages when the field is invalid', () => {
+  it('displays validation error messages when the field is invalid', async () => {
     const errorText = 'This field has an error';
     const wrapper = factory({
       name: 'FormTextAreaField',
     });
 
-    wrapper.setProps({value: "", validation: 'required'});
+    await wrapper.setProps({value: "", validation: 'required'});
     expect(wrapper.find('.is-invalid').exists()).toBe(true);
     expect(wrapper.find('textarea').classes('is-invalid')).toBe(true);
-    expect(wrapper.find(DisplayErrors).exists()).toBe(true);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(true);
 
-    wrapper.setProps({value: "text", error: errorText});
+    await wrapper.setProps({value: "text", error: errorText});
     expect(wrapper.find('.is-invalid').exists()).toBe(true);
     expect(wrapper.find('textarea').classes('is-invalid')).toBe(true);
-    expect(wrapper.find(DisplayErrors).exists()).toBe(true);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(true);
   });
 
-  it('removes the validation error messages when the field is valid.', () => {
+  it('removes the validation error messages when the field is valid.', async () => {
     const wrapper = factory({
       name: 'FormTextAreaField',
     });
 
-    wrapper.setProps({value: '', validation: 'required'});
+    await wrapper.setProps({value: '', validation: 'required'});
     expect(wrapper.find('textarea').classes('is-invalid')).toBe(true);
-    expect(wrapper.find(DisplayErrors).exists()).toBe(true);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(true);
 
-    wrapper.setProps({value: 'Hello World', error: '', validation: 'required'});
+    await wrapper.setProps({value: 'Hello World', error: '', validation: 'required'});
     expect(wrapper.find('textarea').classes('is-invalid')).toBe(false);
-    expect(wrapper.find(DisplayErrors).exists()).toBe(false);
+    expect(wrapper.findComponent(DisplayErrors).exists()).toBe(false);
   });
 });

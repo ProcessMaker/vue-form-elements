@@ -3,16 +3,16 @@
     <required-asterisk />
     <label v-uni-for="label">{{ label }} </label>
     <div v-if="richtext" :class="classList" v-uni-id="label">
-      <div v-if="readonly" v-html="value"></div>
+      <div v-if="readonly" v-html="currentValue"></div>
       <div v-else>
         <editor
           v-if="!readonly && editorActive"
           class="editor"
           v-bind="objectOfAttrs"
-          :value="value"
+          :model-value="currentValue"
           :init="editorSettings"
           :name="name"
-          @input="$emit('input', $event)"
+          @update:model-value="emitModel($event)"
         />
       </div>
     </div>
@@ -25,8 +25,8 @@
       :readonly="readonly"
       :class="classList"
       :name="name"
-      :value="value"
-      @input="$emit('input', $event.target.value)"
+      :value="currentValue"
+      @input="emitModel($event.target.value)"
     />
     <display-errors
       v-if="error || (validator && validator.errorCount)"
@@ -39,12 +39,14 @@
 </template>
 
 <script>
-import { createUniqIdsMixin } from "vue-uniq-ids";
+import { createUniqIdsMixin } from "../uniqIds";
+import ModelValueMixin from "./mixins/modelValue";
 import throttle from "lodash/throttle";
 import ValidationMixin from "./mixins/validation";
 import DisplayErrors from "./common/DisplayErrors";
 import Editor from "./Editor";
 import RequiredAsterisk from './common/RequiredAsterisk';
+import { onApp } from "../eventBus";
 
 const uniqIdsMixin = createUniqIdsMixin();
 
@@ -54,7 +56,7 @@ export default {
     Editor,
     RequiredAsterisk,
   },
-  mixins: [uniqIdsMixin, ValidationMixin],
+  mixins: [ModelValueMixin, uniqIdsMixin, ValidationMixin],
   inheritAttrs: false,
   props: [
     "label",
@@ -148,10 +150,13 @@ export default {
     }, 500);
   },
   mounted() {
-    if('ProcessMaker' in window && 'EventBus' in window.ProcessMaker) {
-      window.ProcessMaker.EventBus.$on("modal-shown", () => {
-        this.rebootEditor();
-      });
+    this.removeModalListener = onApp("modal-shown", () => {
+      this.rebootEditor();
+    });
+  },
+  beforeUnmount() {
+    if (this.removeModalListener) {
+      this.removeModalListener();
     }
   },
   methods: {

@@ -1,12 +1,13 @@
 <script>
-import DatePick from "vue-date-pick";
+import VueDatePick from "./date-pick/VueDatePick.vue";
+import "./date-pick/vueDatePick.scss";
 
 /*
-Internal fork of the DatePick library by extending it and fixing the {close,remove} events to target the b-modal
-(Bootstrap-Vue) modals to not "focus-in" automatically on the input text.
+ * Port of vue-date-pick (MIT, Damir Brekalo) with the existing focus fix for modals.
  */
 export default {
-  extends: DatePick,
+  name: "DatePick",
+  extends: VueDatePick,
   methods: {
     addCloseEvents() {
       if (!this.closeEventListener) {
@@ -17,11 +18,11 @@ export default {
       }
     },
     removeCloseEvents() {
-      if (!this.closeEventListener) {
-        this.closeEventListener = (e) => this.inspectCloseEvent(e);
+      if (this.closeEventListener) {
         ["click", "keyup"].forEach((eventName) =>
-          document.addEventListener(eventName, this.closeEventListener)
+          document.removeEventListener(eventName, this.closeEventListener)
         );
+        this.closeEventListener = null;
       }
     }
   }

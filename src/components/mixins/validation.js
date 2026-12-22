@@ -63,6 +63,9 @@ export default {
     value() {
       this.updateValidation();
     },
+    modelValue() {
+      this.updateValidation();
+    },
     // Triggered whenever the validation rule is updated
     validation() {
       this.updateValidation();
@@ -111,7 +114,7 @@ export default {
       } else if (document.documentElement.lang) {
         lang = document.documentElement.lang;
       }
-      if (typeof globalObject.ProcessMaker.setValidatorLanguage === 'function') {
+      if (typeof globalObject.ProcessMaker?.setValidatorLanguage === 'function') {
         globalObject.ProcessMaker.setValidatorLanguage(Validator, lang);
       }
 
@@ -120,7 +123,8 @@ export default {
     updateValidation() {
       if (this.validation && !this.isReadOnly) {
         let fieldName = this.validationField ? this.validationField : this.name;
-        let data = this.validationData ? this.validationData : { [fieldName]: this.value };
+        const fieldValue = this.currentValue !== undefined ? this.currentValue : this.value;
+        let data = this.validationData ? this.validationData : { [fieldName]: fieldValue };
         let validationRules = "";
 
         if (Array.isArray(this.validation)) {
@@ -151,11 +155,20 @@ export default {
           [fieldName]: validationRules
         };
         this.registerCustomRules(data);
-        this.validator = new Validator(data, rules, {
-          validationMessages: this.validationMessages ? this.validationMessages : null
-        });
-        const renderedLabel = Mustache.render(this.label, data);
-        this.validator.setAttributeNames({ [fieldName]: renderedLabel });
+        // @chantouchsek/validatorjs expects options.customMessages (not a bare map).
+        // Also keep legacy `{ validationMessages }` shape for older callers.
+        const customMessages = this.validationMessages
+          ? (this.validationMessages.validationMessages || this.validationMessages)
+          : null;
+        this.validator = new Validator(
+          data,
+          rules,
+          customMessages ? { customMessages } : undefined
+        );
+        if (this.label) {
+          const renderedLabel = Mustache.render(this.label, data);
+          this.validator.setAttributeNames({ [fieldName]: renderedLabel });
+        }
         this.validator.errors.first(this.name);
         // Validation will not run until you call passes/fails on it
         this.validator.passes();

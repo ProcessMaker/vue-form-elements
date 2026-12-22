@@ -19,6 +19,15 @@ import ValidationMixin from "./mixins/validation.js";
 import RequiredAsterisk from "./common/RequiredAsterisk.vue";
 import BFormComponent from "./FormBootstrapVueComponents/BFormComponent.vue";
 import BWrapperComponent from "./FormBootstrapVueComponents/BWrapperComponent.vue";
+import BCollapse from "./bootstrap/BCollapse.vue";
+import BButton from "./bootstrap/BButton.vue";
+import BModal from "./bootstrap/BModal.vue";
+import BFormTags from "./bootstrap/BFormTags.vue";
+import BFormInvalidFeedback from "./bootstrap/BFormInvalidFeedback.vue";
+import Multiselect from "./Multiselect.vue";
+import vBToggle from "./bootstrap/vBToggle";
+import "bootstrap/dist/css/bootstrap.min.css";
+import "../styles/index.scss";
 import { formatIfDate, getLang, getTimezone, getUserDateFormat, getUserDateTimeFormat, isValidDate } from "../dateUtils";
 
 export * as dateUtils from "../dateUtils";
@@ -50,21 +59,28 @@ const mixins = {
   ValidationMixin
 };
 
-function install(Vue) {
-  // First check to see if we're already installed
-  if (this._processMakerVueFormElementsInstalled) {
+const bootstrapComponents = {
+  "b-collapse": BCollapse,
+  "b-button": BButton,
+  "b-modal": BModal,
+  "b-form-tags": BFormTags,
+  "b-form-invalid-feedback": BFormInvalidFeedback,
+  Multiselect
+};
+
+function install(app) {
+  if (app._processMakerVueFormElementsInstalled) {
     return;
   }
 
-  // Boolean flag to see if we're already installed
-  this._processMakerVueFormElementsInstalled = true;
-  for (const component in components) {
-    const name = components[component].name ?? component.replace(/^.*[\\/]/, "").replace(/\.[^/.]+$/, "");
-    Vue.component(name, components[component]);
-  }
-  for (const mixin in mixins) {
-    Vue.mixin(mixins[mixin].name);
-  }
+  app._processMakerVueFormElementsInstalled = true;
+  Object.keys(components).forEach((name) => {
+    app.component(components[name].name || name, components[name]);
+  });
+  Object.keys(bootstrapComponents).forEach((name) => {
+    app.component(name, bootstrapComponents[name]);
+  });
+  app.directive("b-toggle", vBToggle);
 }
 
 export default { install };

@@ -15,7 +15,7 @@
       :class="classList"
       :emit-objects="options.valueTypeReturned === 'object'"
       :emit-array="options.allowMultiSelect"
-      v-bind="$attrs"
+      v-bind="nativeAttrs"
       :loading="loading"
       @search-change="searchChange"
     >
@@ -32,7 +32,7 @@
         :options-extra="options.optionsListExtra"
         :react-options="reactOptions"
         :emit-objects="options.valueTypeReturned === 'object'"
-        v-bind="$attrs"
+        v-bind="nativeAttrs"
       />
     </div>
 
@@ -47,11 +47,11 @@
         :options-extra="options.optionsListExtra"
         :react-options="reactOptions"
         :emit-objects="options.valueTypeReturned === 'object'"
-        v-bind="$attrs"
+        v-bind="nativeAttrs"
       />
     </div>
 
-    <div v-if="(validator && validator.errorCount) || error" class="invalid-feedback d-block">
+    <div v-if="isInvalid" class="invalid-feedback d-block">
       <div v-for="(error, index) in validatorErrors" :key="index">
         {{ error }}
       </div>
@@ -62,7 +62,7 @@
 </template>
 
 <script>
-import { createUniqIdsMixin } from "vue-uniq-ids";
+import { createUniqIdsMixin } from "../uniqIds";
 import Mustache from "mustache";
 import { isEqual, cloneDeep, get, set, debounce } from "lodash";
 import ValidationMixin from "./mixins/validation";
@@ -70,17 +70,12 @@ import MultiSelectView from "./FormSelectList/MultiSelectView";
 import OptionboxView from "./FormSelectList/OptionboxView";
 import CheckboxView from "./FormSelectList/CheckboxView";
 import RequiredAsterisk from "./common/RequiredAsterisk";
+import { emitApp } from "../eventBus";
+import ModelValueMixin from "./mixins/modelValue";
 
 const uniqIdsMixin = createUniqIdsMixin();
 
 const MAX_COLLECTION_RECORDS = 100;
-
-const API_CLIENT_CACHE_CONFIG = {
-  cache: {
-    enabled: true,
-    debug: false,
-  },
-};
 
 export default {
   components: {
@@ -89,7 +84,9 @@ export default {
     MultiSelectView,
     RequiredAsterisk
   },
-  mixins: [uniqIdsMixin, ValidationMixin],
+  name: "FormSelectList",
+  emits: ["input", "update:modelValue", "reset"],
+  mixins: [uniqIdsMixin, ValidationMixin, ModelValueMixin],
   inheritAttrs: false,
   props: [
     "label",
@@ -117,7 +114,10 @@ export default {
       dataObjectOptionsPending: false,
       previousDependentValue: null,
       filter: "",
-      countWithoutFilter: null
+      countWithoutFilter: null,
+      // Must be declared for Vue 3 reactivity — used to skip resetting a legacy
+      // string value on the first options load (see reactOptions).
+      _selectListBootstrapped: false
     };
   },
   computed: {
@@ -137,7 +137,7 @@ export default {
       return get(this.options, "dataSource") === "collection";
     },
     mode() {
-      return this.$root.$children[0].mode;
+      return this.$root && this.$root.$children && this.$root.$children[0] ? this.$root.$children[0].mode : undefined;
     },
     validatorErrors() {
       return (this.validator && this.validator.errors.get(this.name)) || [];
@@ -146,16 +146,19 @@ export default {
       return this.toggle ? "custom-control custom-radio" : "form-check";
     },
     reactOptions() {
-      const isString = typeof this.value === "string";
+      const isString = typeof this.currentValue === "string";
       let resetValueIfNotInOptions = true;
 
-      // If is the first time is loaded and the type of the value is string,
-      // should not reset the dependent select ..
-      if (!this.loaded && isString) {
+      // Legacy multiselect screens may store a plain string. Never auto-reset
+      // those on options load / re-render (Vue 3 re-runs this computed more
+      // often than Vue 2). Use currentValue (modelValue), not the unused `value` prop.
+      // User interaction still replaces the value with an array (TG-065).
+      if (isString) {
         resetValueIfNotInOptions = false;
       }
 
       // eslint-disable-next-line vue/no-side-effects-in-computed-properties
+      this._selectListBootstrapped = true;
       this.loaded = true;
       this.fillSelectListOptions(resetValueIfNotInOptions);
 
@@ -177,22 +180,39 @@ export default {
     valueProxy: {
       get() {
         if (this.options.renderAs === "dropdown") {
-          let newValue = this.value;
-          if (this.options.valueTypeReturned === "object" && this.value) {
-            if (!Array.isArray(this.value)) {
-              newValue = [this.value];
+          let newValue = this.currentValue;
+          if (this.options.valueTypeReturned === "object" && newValue) {
+            if (!Array.isArray(newValue)) {
+              newValue = [newValue];
             }
             newValue.forEach((item) => {
               this.addObjectContentProp(item);
             });
           }
-          return this.shouldPreservePendingDataObjectValue(newValue) || this.areItemsInSelectListOptions(newValue) ? this.value : [];
+          return this.shouldPreservePendingDataObjectValue(newValue) || this.areItemsInSelectListOptions(newValue) ? newValue : [];
         }
-        return this.value;
+        if (this.currentValue != null && this.currentValue !== "") {
+          return this.currentValue;
+        }
+        return this.options && this.options.defaultOptionKey;
       },
       set(val) {
-        this.selectedOption = val ? this.selectListOptions.find((o) => o.value === val) : null;
-        return this.$emit("input", val);
+        let next = val;
+        // Multiselect may emit full option object(s); normalize to key when needed.
+        if (this.options.valueTypeReturned !== "object") {
+          const key = this.optionsKey;
+          if (Array.isArray(next)) {
+            next = next.map((item) =>
+              item && typeof item === "object" && key in item ? item[key] : item
+            );
+          } else if (next && typeof next === "object" && key in next) {
+            next = next[key];
+          }
+        }
+        this.selectedOption = next != null && next !== ""
+          ? this.selectListOptions.find((o) => o[this.optionsKey] == next || o.value === next)
+          : null;
+        return this.emitModel(next);
       }
     },
     optionsKey() {
@@ -220,12 +240,22 @@ export default {
       }
       return "__ariaLabel__";
     },
+    isInvalid() {
+      const failed = !!(this.validator && this.validator.errorCount);
+      if (this.validation) {
+        return failed;
+      }
+      return failed || !!this.error;
+    },
     classList() {
       return {
-        "has-errors": (this.validator && this.validator.errorCount) || this.error,
+        "has-errors": this.isInvalid,
         [this.controlClass]: !!this.controlClass
       };
     }
+  },
+  mounted() {
+    this.applyDefaultOption();
   },
   watch: {
     selectListOptions: {
@@ -317,8 +347,7 @@ export default {
       const params = {
         config: {
           endpoint: selectedEndPoint
-        },
-        ...API_CLIENT_CACHE_CONFIG
+        }
       };
       const pmql = this.renderPmql(this.options.pmqlQuery);
       if (pmql) {
@@ -345,7 +374,7 @@ export default {
         this.nonce = null;
         const list = dataName ? get(response.data, dataName) : response.data;
         const transformedList = this.transformOptions(list);
-        this.$root.$emit("selectListOptionsUpdated", transformedList);
+        emitApp("selectListOptionsUpdated", transformedList);
         this.selectListOptions = transformedList;
         return true;
       } catch (err) {
@@ -369,8 +398,7 @@ export default {
       }
 
       const options = {
-        params: { per_page: MAX_COLLECTION_RECORDS },
-        ...API_CLIENT_CACHE_CONFIG
+        params: { per_page: MAX_COLLECTION_RECORDS }
       };
 
       let pmql = this.renderPmql(this.collectionOptions.pmql);
@@ -433,10 +461,7 @@ export default {
       }
 
       this.loading = true;
-      const [data] = await this.$dataProvider.getCollectionRecords(this.collectionOptions.collectionId, {
-        params: { pmql },
-        ...API_CLIENT_CACHE_CONFIG
-      });
+      const [data] = await this.$dataProvider.getCollectionRecords(this.collectionOptions.collectionId, { params: { pmql } });
       this.loading = false;
 
       if (data.data && data.data.length > 0) {
@@ -489,6 +514,40 @@ export default {
      */
     async fillSelectListOptions(resetValueIfNotInOptions) {
       let wasUpdated = false;
+      if (this.options.jsonData && !this.options.optionsList) {
+        let list = [];
+        try {
+          const parsed = JSON.parse(this.options.jsonData);
+          list = Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          list = [];
+        }
+        // Checkbox/radio read optionsValue (`__content__`); raw jsonData only
+        // has `content`. Transform when key/value are configured, otherwise
+        // mirror content onto __content__/__ariaLabel__.
+        if (list.length && this.options.value) {
+          list = this.transformOptions(list);
+        } else {
+          list = list.map((item) => {
+            if (!item || typeof item !== "object") {
+              return item;
+            }
+            if (item.__content__ != null) {
+              return item;
+            }
+            return {
+              ...item,
+              __content__: item.content,
+              __ariaLabel__: item.ariaLabel ?? item.content
+            };
+          });
+        }
+        if (!isEqual(this.selectListOptions, list)) {
+          this.selectListOptions = list;
+        }
+        wasUpdated = true;
+      }
+
       if (this.options.dataSource && this.options.dataSource === "provideData") {
         if (this.options && this.options.optionsList && !isEqual(this.selectListOptions, this.options.optionsList)) {
           this.selectListOptions = this.options.optionsList;
@@ -696,12 +755,15 @@ export default {
 
       let hasKeyInOptions = true;
 
-      if (Array.isArray(this.value)) {
+      if (Array.isArray(this.currentValue)) {
         hasKeyInOptions = true;
-        this.value.forEach((item) => {
+        this.currentValue.forEach((item) => {
           const hasItemInOption = this.selectListOptionsWithSelected.find((option) => {
             if (this.options.valueTypeReturned === "object") {
-              return isEqual(option, item);
+              // Prefer key match: option objects from checkbox v-model may not be
+              // referentially/deep-equal to transformed selectListOptions entries.
+              const itemKey = item && typeof item === "object" ? get(item, this.optionsKey) : item;
+              return isEqual(option, item) || get(option, this.optionsKey) === itemKey;
             }
             return get(option, this.optionsKey) === item;
           });
@@ -711,15 +773,23 @@ export default {
       } else {
         hasKeyInOptions = this.selectListOptionsWithSelected.find((option) => {
           if (this.options.valueTypeReturned === "object") {
-            return isEqual(option, this.value);
+            const val = this.currentValue;
+            const valKey = val && typeof val === "object" ? get(val, this.optionsKey) : val;
+            return isEqual(option, val) || get(option, this.optionsKey) === valKey;
           }
-          return get(option, this.optionsKey) === this.value;
+          return get(option, this.optionsKey) === this.currentValue;
         });
       }
 
       if (!hasKeyInOptions && resetValueIfNotInOptions) {
         this.$emit("reset", this.name);
       }
+    },
+    applyDefaultOption() {
+      if (this.currentValue || !this.options || !this.options.defaultOptionKey) {
+        return;
+      }
+      this.emitModel(this.options.defaultOptionKey);
     },
     hasValue(value) {
       if (Array.isArray(value)) {

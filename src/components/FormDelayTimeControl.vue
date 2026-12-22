@@ -4,8 +4,8 @@
     <div class="input-group">
       <input type="number" min="1" class="form-control control repeat" :class="classList" v-model="repeat" >
       <div class="input-group-append">
-        <select class="form-control custom-select" :class="classList" v-model="periodicity">
-          <option v-for="period in periods" :key="period.name" :value="period">{{ $t(period.name) }}</option>
+        <select class="form-control custom-select" :class="classList" v-model="periodicityName">
+          <option v-for="period in periods" :key="period.name" :value="period.name">{{ $t(period.name) }}</option>
         </select>
       </div>
     <template v-if="validator && validator.errorCount">
@@ -22,6 +22,7 @@
 </template>
 
 <script>
+import ModelValueMixin from "./mixins/modelValue";
 import ValidationMixin from './mixins/validation'
 import last from 'lodash/last';
 
@@ -33,7 +34,7 @@ const periodNames = {
 };
 
 export default {
-  mixins: [ValidationMixin],
+  mixins: [ModelValueMixin, ValidationMixin],
   props: {
     value: {
       type: String,
@@ -68,7 +69,7 @@ export default {
     },
     durationExpression: {
       handler(durationExpression) {
-        this.$emit('input', durationExpression);
+        this.emitModel(durationExpression);
       },
       immediate: true,
     },
@@ -82,6 +83,14 @@ export default {
         classList[this.controlClass] = true
       }
       return classList
+    },
+    periodicityName: {
+      get() {
+        return this.periodicity ? this.periodicity.name : "";
+      },
+      set(name) {
+        this.periodicity = this.periods.find((period) => period.name === name) || null;
+      }
     },
     durationExpression() {
       if (!this.repeat) return '';

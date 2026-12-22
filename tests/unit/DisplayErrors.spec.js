@@ -13,9 +13,9 @@ describe('Display Errors', () => {
     errorCount: 0,
     rules: {}
   };
-  const factory = (propsData) => {
+  const factory = (propsData = {}) => {
     return shallowMount(DisplayErrors, {
-      propsData: {
+      props: {
         ...propsData
       },
     });
@@ -75,7 +75,7 @@ describe('Display Errors', () => {
     expect(wrapper.html()).toContain(errorText2);
   });
 
-  it('the error no longer appears when set to blank ', () => {
+  it('the error no longer appears when set to blank ', async () => {
     const errorText = 'Custom error';
     const errorText1 = 'Validator error 1';
     const errorText2 = 'Validator error 2';
@@ -95,12 +95,12 @@ describe('Display Errors', () => {
     expect(wrapper.html()).toContain(errorText1);
     expect(wrapper.html()).toContain(errorText2);
 
-    wrapper.setProps({error: ''});
+    await wrapper.setProps({error: ''});
     expect(wrapper.html()).not.toContain(errorText);
     expect(wrapper.html()).toContain(errorText1);
     expect(wrapper.html()).toContain(errorText2);
 
-    wrapper.setProps({error: '', validator: ''});
+    await wrapper.setProps({error: '', validator: ''});
     expect(wrapper.html()).not.toContain(errorText);
     expect(wrapper.html()).not.toContain(errorText1);
     expect(wrapper.html()).not.toContain(errorText2);

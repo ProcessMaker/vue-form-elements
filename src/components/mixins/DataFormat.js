@@ -33,7 +33,7 @@ export default {
   },
   computed:{
     componentName() {
-      return this.$vnode.tag ?  this.$vnode.tag.replace(/vue-component-\d+-/i, '') : '';
+      return this.$options.name || "";
     }
   },
   data() {
@@ -50,13 +50,13 @@ export default {
         if (this.dataFormat === 'date' && this.formatValue(value) === typedValue && this.componentName !== 'FormDatePicker') {
           return;
         }
-        this.$emit('input', typedValue);
+        this.emitModel(typedValue);
       }
     },
   },
   methods: {
     formatValueWith(value, format) {
-      this.$set(this, 'dataFormat', format);
+      this.dataFormat = format;
       return this.formatValue(value);
     },
     formatValue(value) {
@@ -80,7 +80,7 @@ export default {
         'currency': 'regex:/^[+-]?\\d+(\\.\\d+)?$/',
         'array': 'array',
       };
-      if (this.$options._componentTag === 'FormSelectList') {
+      if (this.$options.name === "FormSelectList") {
         return true;
       }
 
@@ -95,7 +95,7 @@ export default {
     formatFloatValue() {
       if ( this.dataFormat == 'float' && this.dataTypeValidator.passes() ) {
         this.value = Number(this.value);
-        return this.$emit('input', this.value);
+        return this.emitModel(this.value);
       }
     },
     formatValueIfValid(newValue) {
